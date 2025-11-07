@@ -172,6 +172,7 @@ class SerialPortWindow(QMainWindow, Ui_MainWindow):
         self.openLedButton.setEnabled(False)
         self.closeLedButton.setEnabled(False)
 
+        self.guangzhaoLabel.setText("----")
         self.wenduLabel.setText("----")
         self.comLabel.setText("系统已关闭")
         self.sendLabel.setText("--------")
@@ -213,20 +214,29 @@ class SerialPortWindow(QMainWindow, Ui_MainWindow):
         else:
             self.comLabel.setText("无法发出关灯指令，请检查设备线路是否正确连接")
 
-    # 定义周期性读取并显示光照度函数
+    # 定义周期性读取并显示光照度和温度函数
     def readLux(self):
-       
+        
         while True:
             data = self.ser.read_all()
             text = data.decode(encoding="utf-8")
             if len(text) >= 3 and text[0] == '3':
                 self.guangzhaoLabel.setText(text[2:])
+                self.guangzhao = text[2:]
+                current_time = datetime.datetime.now()
+                self.receiveLabel.setText(str(current_time) + "收到： " + text)
+                self.json_guangzhao = f'{{"id":"123","version":"1.0","params":{{"guangzhao":{{"value":{self.guangzhao}}}}}}}'
+                self.mqttc.publish(self.Pub_topic1, self.json_guangzhao, qos=0)
+                print("publish guangzhao:",self.guangzhao, type(self.guangzhao))
+                print(self.json_guangzhao)
+            elif len(text) >= 3 and text[0] == '2':
+                self.wenduLabel.setText(text[2:])
                 self.wendu = text[2:]
                 current_time = datetime.datetime.now()
                 self.receiveLabel.setText(str(current_time) + "收到： " + text)
                 self.json_wendu = f'{{"id":"123","version":"1.0","params":{{"wendu":{{"value":{self.wendu}}}}}}}'
                 self.mqttc.publish(self.Pub_topic1, self.json_wendu, qos=0)
-                print("publish wendu2:",self.wendu, type(self.wendu))
+                print("publish wendu:",self.wendu, type(self.wendu))
                 print(self.json_wendu)
 
     # 认证token生成函数
